@@ -1,62 +1,31 @@
-import { prisma } from "@/lib/db";
-import type { Metadata } from "next";
-import Navbar from "@/components/public/Navbar";
-import Hero from "@/components/public/Hero";
-import SelectedWork from "@/components/public/SelectedWork";
-import AboutSection from "@/components/public/AboutSection";
-import ServicesSection from "@/components/public/ServicesSection";
-import ContactCTA from "@/components/public/ContactCTA";
-import Footer from "@/components/public/Footer";
+import { siteInfo } from "@/lib/portfolio-data";
+import Navbar from "@/components/portfolio/Navbar";
+import Hero from "@/components/portfolio/Hero";
+import ToolsStrip from "@/components/portfolio/ToolsStrip";
+import WorkSection from "@/components/portfolio/WorkSection";
+import AboutSection from "@/components/portfolio/AboutSection";
+import ExperienceSection from "@/components/portfolio/ExperienceSection";
+import ContactSection from "@/components/portfolio/ContactSection";
+import Footer from "@/components/portfolio/Footer";
 
-export const revalidate = 60; // ISR — revalidate every 60 seconds
-
-async function getPageData() {
-  const [settings, about, categories, services, socialLinks] =
-    await Promise.all([
-      prisma.siteSettings.findUnique({ where: { id: "singleton" } }),
-      prisma.about.findFirst(),
-      prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
-      prisma.service.findMany({ where: { published: true }, orderBy: { sortOrder: "asc" } }),
-      prisma.socialLink.findMany({ orderBy: { sortOrder: "asc" } }),
-    ]);
-
-  const hardcodedSocialLinks = [
-    { platform: "LinkedIn", label: "LinkedIn", url: "https://www.linkedin.com/in/niloykundu01/", sortOrder: 1 }
-  ];
-
-  return { settings, about, categories, services, socialLinks: socialLinks.length > 0 ? socialLinks : hardcodedSocialLinks };
-}
-
-export async function generateMetadata(): Promise<Metadata> {
-  const settings = await prisma.siteSettings.findUnique({ where: { id: "singleton" } });
-  return {
-    title: settings?.seoTitle || settings?.siteName || "Video Editor Portfolio",
-    description: settings?.seoDescription || "Professional video editor portfolio",
-    openGraph: {
-      title: settings?.seoTitle || settings?.siteName || "Video Editor Portfolio",
-      description: settings?.seoDescription || "",
-      images: settings?.ogImageUrl ? [{ url: settings.ogImageUrl }] : [],
-    },
-  };
-}
-
-export default async function HomePage() {
-  const { settings, about, categories, services, socialLinks } =
-    await getPageData();
-
+export default function PortfolioPage() {
   return (
-    <div className="bg-[#FAFAFA]">
-      <Navbar settings={settings} socialLinks={socialLinks} />
+    <div className="min-h-screen bg-bg text-primary">
+      <Navbar name={siteInfo.name} />
       <main>
-        <Hero settings={settings} />
-        <SelectedWork categories={categories} />
-        <AboutSection about={about} />
-        <ServicesSection services={services} />
-        <ContactCTA settings={settings} socialLinks={socialLinks} />
+        <Hero
+          name={siteInfo.name}
+          bio={siteInfo.bio}
+          portrait={siteInfo.portrait}
+          available={siteInfo.available}
+        />
+        <ToolsStrip />
+        <WorkSection />
+        <AboutSection bio={siteInfo.aboutBio} />
+        <ExperienceSection />
+        <ContactSection />
       </main>
-      <Footer settings={settings} socialLinks={socialLinks} />
+      <Footer />
     </div>
   );
 }
-
-

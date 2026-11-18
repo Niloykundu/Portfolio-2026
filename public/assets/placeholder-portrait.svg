@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+  <rect width="400" height="500" fill="#0A0C0E"/>
+  <rect width="400" height="500" fill="#59432D" fill-opacity="0.35"/>
+  <line x1="24" y1="24" x2="40" y2="24" stroke="#C5C4C2" stroke-opacity="0.35" stroke-width="1"/>
+  <line x1="24" y1="24" x2="24" y2="40" stroke="#C5C4C2" stroke-opacity="0.35" stroke-width="1"/>
+  <line x1="376" y1="24" x2="360" y2="24" stroke="#C5C4C2" stroke-opacity="0.35" stroke-width="1"/>
+  <line x1="376" y1="24" x2="376" y2="40" stroke="#C5C4C2" stroke-opacity="0.35" stroke-width="1"/>
+  <text x="24" y="476" fill="#C5C4C2" fill-opacity="0.7" font-family="system-ui, -apple-system, sans-serif" font-size="11" letter-spacing="2">YOUR PORTRAIT</text>
+</svg>

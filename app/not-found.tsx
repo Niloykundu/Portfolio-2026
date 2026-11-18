@@ -7,24 +7,24 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-[#111111] flex flex-col items-center justify-center text-center px-6">
-      <p className="text-[11px] font-semibold tracking-[0.3em] text-[#6B6B6B] uppercase mb-6">
+    <div className="min-h-screen bg-bg text-primary flex flex-col items-center justify-center text-center px-8">
+      <p className="text-[13px] uppercase tracking-[0.14em] text-secondary mb-4">
         404 — Not Found
       </p>
       <h1
-        className="text-display text-white mb-8"
-        style={{ fontSize: "clamp(5rem, 20vw, 18rem)", lineHeight: 0.85 }}
+        className="font-heading font-bold text-primary tracking-[-0.025em] leading-[1.05] mb-6"
+        style={{ fontSize: "clamp(3.5rem, 12vw, 7rem)" }}
       >
         404
       </h1>
-      <p className="text-[#6B6B6B] text-sm max-w-md mb-12 font-light leading-relaxed">
-        This page doesn&apos;t exist. Maybe it was cut in the edit — let&apos;s get you back to the reel.
+      <p className="text-secondary text-base max-w-md mb-10 leading-relaxed">
+        This page doesn&apos;t exist. Head back to the main portfolio.
       </p>
       <Link
         href="/"
-        className="inline-flex items-center gap-2 border border-[#333333] text-white text-[11px] tracking-[0.2em] font-semibold uppercase px-8 py-4 hover:border-white transition-colors"
+        className="inline-flex items-center bg-accent text-primary px-6 py-3 rounded-[2px] text-sm font-medium hover:opacity-90 transition-opacity duration-200"
       >
-        BACK TO HOME
+        Back to home
       </Link>
     </div>
   );
