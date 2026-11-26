@@ -1,8 +1,15 @@
 "use client";
 import { experience, siteInfo } from "@/lib/portfolio-data";
+import type { ExperienceItem } from "@/lib/portfolio-queries";
 import { useReveal } from "@/components/portfolio/useReveal";
 
-export default function ExperienceSection() {
+export default function ExperienceSection({
+  items = experience,
+  stats = siteInfo.stats,
+}: {
+  items?: ExperienceItem[];
+  stats?: { projects: number; clients: number; years: number };
+}) {
   const ref = useReveal<HTMLElement>();
 
   return (
@@ -27,9 +34,9 @@ export default function ExperienceSection() {
 
         {/* Experience rows */}
         <div className="border-t border-divider">
-          {experience.map((exp, i) => (
+          {items.map((exp, i) => (
             <div
-              key={`${exp.years}-${exp.role}`}
+              key={`${exp.years}-${exp.role}-${i}`}
               className="reveal grid grid-cols-1 md:grid-cols-[180px_1fr_1.1fr] gap-y-2 gap-x-8 py-8 border-b border-divider"
               style={{ transitionDelay: `${(i + 1) * 80}ms` }}
             >
@@ -63,7 +70,7 @@ export default function ExperienceSection() {
               className="font-heading font-bold text-primary leading-none tracking-[-0.025em]"
               style={{ fontSize: "clamp(2.5rem, 5vw, 4rem)" }}
             >
-              {siteInfo.stats.projects}+
+              {stats.projects}+
             </p>
             <p className="text-sm text-secondary mt-2.5">Projects delivered</p>
           </div>
@@ -72,7 +79,7 @@ export default function ExperienceSection() {
               className="font-heading font-bold text-primary leading-none tracking-[-0.025em]"
               style={{ fontSize: "clamp(2.5rem, 5vw, 4rem)" }}
             >
-              {siteInfo.stats.clients}+
+              {stats.clients}+
             </p>
             <p className="text-sm text-secondary mt-2.5">Happy clients</p>
           </div>
@@ -81,7 +88,7 @@ export default function ExperienceSection() {
               className="font-heading font-bold text-primary leading-none tracking-[-0.025em]"
               style={{ fontSize: "clamp(2.5rem, 5vw, 4rem)" }}
             >
-              {siteInfo.stats.years}
+              {stats.years}
             </p>
             <p className="text-sm text-secondary mt-2.5">
               Years of experience

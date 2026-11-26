@@ -3,14 +3,22 @@ import { useReveal } from "@/components/portfolio/useReveal";
 
 export default function Hero({
   name,
+  headline = "Designer, video editor & 3D artist.",
   bio,
   portrait,
   available = true,
+  availabilityText = "Available for freelance",
+  primaryCtaText = "View work",
+  secondaryCtaText = "Contact",
 }: {
   name: string;
+  headline?: string;
   bio: string;
   portrait: string;
   available?: boolean;
+  availabilityText?: string;
+  primaryCtaText?: string;
+  secondaryCtaText?: string;
 }) {
   const ref = useReveal<HTMLElement>();
 
@@ -32,16 +40,16 @@ export default function Hero({
               className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0"
               aria-hidden="true"
             />
-            Available for freelance
+            {availabilityText}
           </div>
         )}
 
         {/* Headline */}
         <h1
-          className="reveal delay-100 font-heading font-bold text-primary leading-[1.05] tracking-[-0.025em]"
+          className="reveal delay-100 font-heading font-bold text-primary leading-[1.05] tracking-[-0.025em] whitespace-pre-line"
           style={{ fontSize: "clamp(2.65rem, 6vw, 5.5rem)" }}
         >
-          Designer, video editor &amp; 3D artist.
+          {headline}
         </h1>
 
         {/* Short intro */}
@@ -59,7 +67,7 @@ export default function Hero({
             }}
             className="bg-accent text-primary px-6 py-3 rounded-[2px] text-sm font-medium hover:opacity-90 transition-opacity duration-200"
           >
-            View work
+            {primaryCtaText}
           </a>
           <a
             href="#contact"
@@ -69,7 +77,7 @@ export default function Hero({
             }}
             className="border border-secondary/45 text-primary px-6 py-3 rounded-[2px] text-sm font-medium hover:border-primary transition-colors duration-200"
           >
-            Contact
+            {secondaryCtaText}
           </a>
         </div>
       </div>

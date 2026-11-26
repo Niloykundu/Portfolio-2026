@@ -36,13 +36,26 @@ export const toolsDetail = [
   { name: "Blender", use: "3D and animation" },
 ];
 
+export type ProcessShot = {
+  id: string;
+  url: string;
+  caption?: string | null;
+};
+
 export type Project = {
   id: string;
   title: string;
   year: number;
   tags: string[];
   image: string;
+  outputUrl?: string;
+  outputMimeType?: string;
   videoUrl?: string;
+  blendFileUrl?: string;
+  blendFileName?: string;
+  blendFileSize?: number;
+  notes?: string;
+  processShots?: ProcessShot[];
 };
 
 export const graphicProjects: Project[] = [

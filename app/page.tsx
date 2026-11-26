@@ -1,4 +1,11 @@
-import { siteInfo } from "@/lib/portfolio-data";
+import {
+  getAboutSettings,
+  getContactSettings,
+  getExperienceSettings,
+  getFooterSettings,
+  getHeroSettings,
+  getPortfolioSections,
+} from "@/lib/portfolio-queries";
 import Navbar from "@/components/portfolio/Navbar";
 import Hero from "@/components/portfolio/Hero";
 import ToolsStrip from "@/components/portfolio/ToolsStrip";
@@ -7,25 +14,59 @@ import AboutSection from "@/components/portfolio/AboutSection";
 import ExperienceSection from "@/components/portfolio/ExperienceSection";
 import ContactSection from "@/components/portfolio/ContactSection";
 import Footer from "@/components/portfolio/Footer";
+import WelcomePickerModal from "@/components/portfolio/WelcomePickerModal";
 
-export default function PortfolioPage() {
+export const dynamic = "force-dynamic";
+
+export default async function PortfolioPage() {
+  const [hero, about, exp, contact, footer, { graphic, video, blender }] =
+    await Promise.all([
+      getHeroSettings(),
+      getAboutSettings(),
+      getExperienceSettings(),
+      getContactSettings(),
+      getFooterSettings(),
+      getPortfolioSections(),
+    ]);
+
   return (
     <div className="min-h-screen bg-bg text-primary">
-      <Navbar name={siteInfo.name} />
+      <WelcomePickerModal />
+      <Navbar name={hero.editorName} />
       <main>
         <Hero
-          name={siteInfo.name}
-          bio={siteInfo.bio}
-          portrait={siteInfo.portrait}
-          available={siteInfo.available}
+          name={hero.editorName}
+          headline={hero.headline}
+          bio={hero.subheadline}
+          portrait={hero.heroImageUrl}
+          available={hero.availabilityStatus}
+          availabilityText={hero.availabilityText}
+          primaryCtaText={hero.ctaPrimaryText}
+          secondaryCtaText={hero.ctaSecondaryText}
         />
         <ToolsStrip />
-        <WorkSection />
-        <AboutSection bio={siteInfo.aboutBio} />
-        <ExperienceSection />
-        <ContactSection />
+        <WorkSection
+          graphicItems={graphic}
+          videoItems={video}
+          blenderItems={blender}
+        />
+        <AboutSection
+          heading={about.heading}
+          bio={about.bio}
+          tools={about.tools}
+        />
+        <ExperienceSection items={exp.items} stats={exp.stats} />
+        <ContactSection
+          headline={contact.headline}
+          subtitle={contact.subtitle}
+          email={contact.email}
+        />
       </main>
-      <Footer />
+      <Footer
+        name={hero.editorName}
+        tagline={footer.tagline}
+        links={footer.links}
+      />
     </div>
   );
 }

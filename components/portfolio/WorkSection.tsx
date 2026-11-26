@@ -1,6 +1,13 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { X, ChevronLeft, ChevronRight, Play } from "lucide-react";
+import {
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  Download,
+  Layers,
+} from "lucide-react";
 import type { Project } from "@/lib/portfolio-data";
 import {
   graphicProjects,
@@ -8,6 +15,18 @@ import {
   blenderProjects,
 } from "@/lib/portfolio-data";
 import { useReveal } from "@/components/portfolio/useReveal";
+
+function formatBytes(bytes?: number): string {
+  if (!bytes || bytes <= 0) return "";
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function isVideoMedia(url?: string, mimeType?: string): boolean {
+  if (mimeType?.startsWith("video/")) return true;
+  if (!url) return false;
+  return /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url);
+}
 
 /* ─── Reusable Project Tile ─────────────────────────────────────────── */
 function ProjectTile({
@@ -21,6 +40,8 @@ function ProjectTile({
   onClick: () => void;
   showPlay?: boolean;
 }) {
+  const processCount = project.processShots?.length ?? 0;
+
   return (
     <button
       type="button"
@@ -47,6 +68,21 @@ function ProjectTile({
                 aria-hidden="true"
               />
             </span>
+          </div>
+        )}
+        {(project.blendFileUrl || processCount > 0) && (
+          <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+            {project.blendFileUrl && (
+              <span className="bg-bg/90 border border-divider text-primary text-[10px] uppercase tracking-[0.1em] px-2 py-0.5 rounded-[2px]">
+                .blend
+              </span>
+            )}
+            {processCount > 0 && (
+              <span className="bg-bg/90 border border-divider text-secondary text-[10px] uppercase tracking-[0.1em] px-2 py-0.5 rounded-[2px] inline-flex items-center gap-1">
+                <Layers size={10} aria-hidden="true" />
+                {processCount}
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -90,7 +126,7 @@ function SubSectionHeader({
   );
 }
 
-/* ─── Image / Video Lightbox (Graphic Design & Blender) ─────────────── */
+/* ─── Image / 3D / Process Lightbox ─────────────────────────────────── */
 function MediaLightbox({
   projects,
   index,
@@ -105,6 +141,14 @@ function MediaLightbox({
   onNext: () => void;
 }) {
   const current = projects[index];
+  const processShots = current.processShots ?? [];
+
+  // null = viewing main output; number = viewing processShots[shotIndex]
+  const [activeShotIndex, setActiveShotIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    setActiveShotIndex(null);
+  }, [index, current.id]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -122,18 +166,25 @@ function MediaLightbox({
     };
   }, [onClose, onPrev, onNext]);
 
+  const mainOutputUrl = current.outputUrl || current.image;
+  const showingShot =
+    activeShotIndex !== null ? processShots[activeShotIndex] : null;
+  const stageIsVideo =
+    !showingShot &&
+    isVideoMedia(current.outputUrl, current.outputMimeType);
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={current.title}
-      className="fixed inset-0 z-50 bg-bg/95 flex flex-col items-center justify-center p-6 sm:p-10"
+      className="fixed inset-0 z-50 bg-bg/95 overflow-y-auto flex items-center justify-center p-5 sm:p-10"
       onClick={onClose}
     >
       {/* Close */}
       <button
         type="button"
-        className="absolute top-5 right-5 text-secondary hover:text-primary transition-colors p-2 cursor-pointer"
+        className="fixed top-5 right-5 z-10 text-secondary hover:text-primary transition-colors p-2 cursor-pointer bg-bg/80 rounded-[2px]"
         onClick={onClose}
         aria-label="Close viewer"
       >
@@ -144,7 +195,7 @@ function MediaLightbox({
       {projects.length > 1 && (
         <button
           type="button"
-          className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 text-secondary hover:text-primary transition-colors p-2 cursor-pointer"
+          className="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-10 text-secondary hover:text-primary transition-colors p-2 cursor-pointer"
           onClick={(e) => {
             e.stopPropagation();
             onPrev();
@@ -155,12 +206,19 @@ function MediaLightbox({
         </button>
       )}
 
-      {/* Media container */}
+      {/* Main content */}
       <div
-        className="w-full max-w-[min(88vw,960px)] flex flex-col items-center"
+        className="w-full max-w-[min(90vw,960px)] my-auto flex flex-col items-center"
         onClick={(e) => e.stopPropagation()}
       >
-        {current.videoUrl ? (
+        {/* Stage */}
+        {showingShot ? (
+          <img
+            src={showingShot.url}
+            alt={showingShot.caption || `${current.title} process`}
+            className="max-w-full max-h-[68vh] object-contain rounded-[2px] border border-divider"
+          />
+        ) : current.videoUrl ? (
           <div className="w-full aspect-video border border-divider rounded-[2px] overflow-hidden bg-bg">
             <iframe
               src={current.videoUrl}
@@ -170,35 +228,126 @@ function MediaLightbox({
               allowFullScreen
             />
           </div>
+        ) : stageIsVideo && current.outputUrl ? (
+          <video
+            src={current.outputUrl}
+            poster={current.image}
+            controls
+            autoPlay
+            playsInline
+            className="w-full max-h-[68vh] rounded-[2px] border border-divider bg-bg"
+          />
         ) : (
           <img
-            src={current.image}
+            src={mainOutputUrl}
             alt={current.title}
-            className="max-w-full max-h-[75vh] object-contain rounded-[2px] border border-divider"
+            className="max-w-full max-h-[68vh] object-contain rounded-[2px] border border-divider"
           />
         )}
 
-        {/* Caption */}
-        <div className="mt-5 flex items-baseline justify-between gap-6 w-full max-w-[640px]">
+        {/* Metadata + .blend download row */}
+        <div className="mt-5 w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-divider pb-4">
           <div>
-            <p className="text-sm font-semibold text-primary">
+            <p className="text-base font-semibold text-primary">
               {current.title}
+              {showingShot?.caption ? (
+                <span className="text-secondary font-normal">
+                  {" "}
+                  — {showingShot.caption}
+                </span>
+              ) : null}
             </p>
             <p className="text-[11px] uppercase tracking-[0.12em] text-secondary mt-1">
-              {current.tags.join(" · ")}
+              {current.tags.join(" · ")} · {current.year} · {index + 1}/
+              {projects.length}
             </p>
           </div>
-          <span className="text-xs text-secondary flex-shrink-0">
-            {current.year} · {index + 1}/{projects.length}
-          </span>
+
+          {current.blendFileUrl && (
+            <a
+              href={`/api/portfolio/${current.id}/download-blend`}
+              className="inline-flex items-center gap-2 bg-accent text-primary px-4 py-2 rounded-[2px] text-xs font-medium hover:opacity-90 transition-opacity flex-shrink-0 self-start sm:self-auto"
+            >
+              <Download size={14} aria-hidden="true" />
+              Download {current.blendFileName || ".blend"}
+              {current.blendFileSize ? (
+                <span className="text-secondary">
+                  ({formatBytes(current.blendFileSize)})
+                </span>
+              ) : null}
+            </a>
+          )}
         </div>
+
+        {/* Process notes */}
+        {current.notes && (
+          <p className="mt-4 w-full text-sm text-secondary leading-relaxed">
+            {current.notes}
+          </p>
+        )}
+
+        {/* Process screenshots strip */}
+        {processShots.length > 0 && (
+          <div className="mt-5 w-full">
+            <p className="text-[11px] uppercase tracking-[0.12em] text-secondary mb-2.5">
+              Output &amp; Process
+            </p>
+            <div className="flex items-center gap-3 overflow-x-auto pb-1">
+              {/* Final output button */}
+              <button
+                type="button"
+                onClick={() => setActiveShotIndex(null)}
+                className={`flex-shrink-0 text-left cursor-pointer rounded-[2px] border transition-colors ${
+                  activeShotIndex === null
+                    ? "border-primary"
+                    : "border-divider hover:border-secondary/60"
+                }`}
+              >
+                <div className="w-24 h-16 overflow-hidden bg-tile">
+                  <img
+                    src={current.image}
+                    alt="Final output"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span className="block text-[10px] uppercase tracking-[0.08em] text-secondary px-1.5 py-1 truncate w-24">
+                  Final output
+                </span>
+              </button>
+
+              {processShots.map((shot, sIdx) => (
+                <button
+                  key={shot.id}
+                  type="button"
+                  onClick={() => setActiveShotIndex(sIdx)}
+                  className={`flex-shrink-0 text-left cursor-pointer rounded-[2px] border transition-colors ${
+                    activeShotIndex === sIdx
+                      ? "border-primary"
+                      : "border-divider hover:border-secondary/60"
+                  }`}
+                >
+                  <div className="w-24 h-16 overflow-hidden bg-tile">
+                    <img
+                      src={shot.url}
+                      alt={shot.caption || `Process ${sIdx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <span className="block text-[10px] uppercase tracking-[0.08em] text-secondary px-1.5 py-1 truncate w-24">
+                    {shot.caption || `Process ${sIdx + 1}`}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Next */}
       {projects.length > 1 && (
         <button
           type="button"
-          className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 text-secondary hover:text-primary transition-colors p-2 cursor-pointer"
+          className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-10 text-secondary hover:text-primary transition-colors p-2 cursor-pointer"
           onClick={(e) => {
             e.stopPropagation();
             onNext();
@@ -220,6 +369,9 @@ function VideoModal({
   project: Project;
   onClose: () => void;
 }) {
+  const processShots = project.processShots ?? [];
+  const [activeShotIndex, setActiveShotIndex] = useState<number | null>(null);
+
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -234,17 +386,20 @@ function VideoModal({
     };
   }, [onClose]);
 
+  const showingShot =
+    activeShotIndex !== null ? processShots[activeShotIndex] : null;
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={project.title}
-      className="fixed inset-0 z-50 bg-bg/95 flex flex-col items-center justify-center p-6 sm:p-10"
+      className="fixed inset-0 z-50 bg-bg/95 overflow-y-auto flex items-center justify-center p-5 sm:p-10"
       onClick={onClose}
     >
       <button
         type="button"
-        className="absolute top-5 right-5 text-secondary hover:text-primary transition-colors p-2 cursor-pointer"
+        className="fixed top-5 right-5 z-10 text-secondary hover:text-primary transition-colors p-2 cursor-pointer bg-bg/80 rounded-[2px]"
         onClick={onClose}
         aria-label="Close video"
       >
@@ -252,22 +407,50 @@ function VideoModal({
       </button>
 
       <div
-        className="w-full max-w-[min(90vw,960px)]"
+        className="w-full max-w-[min(90vw,960px)] my-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-full aspect-video border border-divider rounded-[2px] overflow-hidden bg-bg">
-          <iframe
-            src={project.videoUrl}
-            title={project.title}
-            className="w-full h-full"
-            allow="autoplay; fullscreen; picture-in-picture"
-            allowFullScreen
-          />
-        </div>
-        <div className="mt-4 flex items-baseline justify-between gap-4">
+        {showingShot ? (
+          <div className="w-full aspect-video border border-divider rounded-[2px] overflow-hidden bg-bg flex items-center justify-center">
+            <img
+              src={showingShot.url}
+              alt={showingShot.caption || "Process screenshot"}
+              className="max-w-full max-h-full object-contain"
+            />
+          </div>
+        ) : project.outputUrl ? (
+          <div className="w-full aspect-video border border-divider rounded-[2px] overflow-hidden bg-bg">
+            <video
+              src={project.outputUrl}
+              poster={project.image}
+              controls
+              autoPlay
+              playsInline
+              className="w-full h-full object-contain"
+            />
+          </div>
+        ) : (
+          <div className="w-full aspect-video border border-divider rounded-[2px] overflow-hidden bg-bg">
+            <iframe
+              src={project.videoUrl}
+              title={project.title}
+              className="w-full h-full"
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        )}
+
+        <div className="mt-4 flex items-baseline justify-between gap-4 border-b border-divider pb-4">
           <div>
-            <p className="text-sm font-semibold text-primary">
+            <p className="text-base font-semibold text-primary">
               {project.title}
+              {showingShot?.caption ? (
+                <span className="text-secondary font-normal">
+                  {" "}
+                  — {showingShot.caption}
+                </span>
+              ) : null}
             </p>
             <p className="text-[11px] uppercase tracking-[0.12em] text-secondary mt-1">
               {project.tags.join(" · ")}
@@ -275,13 +458,81 @@ function VideoModal({
           </div>
           <span className="text-xs text-secondary">{project.year}</span>
         </div>
+
+        {project.notes && (
+          <p className="mt-4 text-sm text-secondary leading-relaxed">
+            {project.notes}
+          </p>
+        )}
+
+        {processShots.length > 0 && (
+          <div className="mt-5">
+            <p className="text-[11px] uppercase tracking-[0.12em] text-secondary mb-2.5">
+              Video &amp; Process Screenshots
+            </p>
+            <div className="flex items-center gap-3 overflow-x-auto pb-1">
+              <button
+                type="button"
+                onClick={() => setActiveShotIndex(null)}
+                className={`flex-shrink-0 text-left cursor-pointer rounded-[2px] border transition-colors ${
+                  activeShotIndex === null
+                    ? "border-primary"
+                    : "border-divider hover:border-secondary/60"
+                }`}
+              >
+                <div className="w-24 h-16 overflow-hidden bg-tile relative">
+                  <img
+                    src={project.image}
+                    alt="Video cut"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span className="block text-[10px] uppercase tracking-[0.08em] text-secondary px-1.5 py-1 truncate w-24">
+                  Video cut
+                </span>
+              </button>
+
+              {processShots.map((shot, sIdx) => (
+                <button
+                  key={shot.id}
+                  type="button"
+                  onClick={() => setActiveShotIndex(sIdx)}
+                  className={`flex-shrink-0 text-left cursor-pointer rounded-[2px] border transition-colors ${
+                    activeShotIndex === sIdx
+                      ? "border-primary"
+                      : "border-divider hover:border-secondary/60"
+                  }`}
+                >
+                  <div className="w-24 h-16 overflow-hidden bg-tile">
+                    <img
+                      src={shot.url}
+                      alt={shot.caption || `Process ${sIdx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <span className="block text-[10px] uppercase tracking-[0.08em] text-secondary px-1.5 py-1 truncate w-24">
+                    {shot.caption || `Process ${sIdx + 1}`}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
 /* ─── WorkSection ───────────────────────────────────────────────────── */
-export default function WorkSection() {
+export default function WorkSection({
+  graphicItems = graphicProjects,
+  videoItems = videoProjects,
+  blenderItems = blenderProjects,
+}: {
+  graphicItems?: Project[];
+  videoItems?: Project[];
+  blenderItems?: Project[];
+}) {
   const ref = useReveal<HTMLElement>();
 
   // Lightbox / 3D viewer state
@@ -329,38 +580,41 @@ export default function WorkSection() {
         </div>
 
         {/* 01 Graphic design */}
-        <div className="mb-24">
+        <div id="work-graphic" className="mb-24 scroll-mt-24">
           <SubSectionHeader
             num="01"
             title="Graphic design"
             desc="Logos, posters, print and social media designs."
           />
           <div className="reveal grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
-            {graphicProjects.map((project, idx) => (
+            {graphicItems.map((project, idx) => (
               <ProjectTile
                 key={project.id}
                 project={project}
                 aspectClass="aspect-[4/5]"
-                onClick={() => openLightbox(graphicProjects, idx)}
+                onClick={() => openLightbox(graphicItems, idx)}
               />
             ))}
           </div>
         </div>
 
         {/* 02 Video editing */}
-        <div className="mb-24">
+        <div id="work-video" className="mb-24 scroll-mt-24">
           <SubSectionHeader
             num="02"
             title="Video editing"
             desc="YouTube, short-form and commercial cuts. Click a tile to play."
           />
           <div className="reveal grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-            {videoProjects.map((project) => (
+            {videoItems.map((project) => (
               <ProjectTile
                 key={project.id}
                 project={project}
                 aspectClass="aspect-video"
-                onClick={() => project.videoUrl && setActiveVideo(project)}
+                onClick={() =>
+                  (project.outputUrl || project.videoUrl) &&
+                  setActiveVideo(project)
+                }
                 showPlay
               />
             ))}
@@ -368,27 +622,30 @@ export default function WorkSection() {
         </div>
 
         {/* 03 Blender projects */}
-        <div>
+        <div id="work-blender" className="scroll-mt-24">
           <SubSectionHeader
             num="03"
             title="Blender projects"
             desc="3D scenes, renders and animations."
           />
           <div className="reveal grid grid-cols-1 md:grid-cols-2 gap-6">
-            {blenderProjects.map((project, idx) => (
+            {blenderItems.map((project, idx) => (
               <ProjectTile
                 key={project.id}
                 project={project}
                 aspectClass="aspect-[16/10]"
-                onClick={() => openLightbox(blenderProjects, idx)}
-                showPlay={Boolean(project.videoUrl)}
+                onClick={() => openLightbox(blenderItems, idx)}
+                showPlay={
+                  Boolean(project.videoUrl) ||
+                  isVideoMedia(project.outputUrl, project.outputMimeType)
+                }
               />
             ))}
           </div>
         </div>
       </section>
 
-      {/* Lightbox / Image & Video Viewer */}
+      {/* Lightbox / Image & Video & .blend Viewer */}
       {lightboxOpen && lightboxProjects.length > 0 && (
         <MediaLightbox
           projects={lightboxProjects}
@@ -400,7 +657,7 @@ export default function WorkSection() {
       )}
 
       {/* Video Modal */}
-      {activeVideo && activeVideo.videoUrl && (
+      {activeVideo && (activeVideo.outputUrl || activeVideo.videoUrl) && (
         <VideoModal
           project={activeVideo}
           onClose={() => setActiveVideo(null)}

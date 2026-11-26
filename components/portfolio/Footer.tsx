@@ -2,15 +2,23 @@
 import { ArrowUpRight } from "lucide-react";
 import { siteInfo } from "@/lib/portfolio-data";
 
-const SOCIALS = [
-  { label: "Instagram", key: "instagram" as const },
-  { label: "Behance", key: "behance" as const },
-  { label: "YouTube", key: "youtube" as const },
-  { label: "LinkedIn", key: "linkedin" as const },
-  { label: "ArtStation", key: "artstation" as const },
+const DEFAULT_LINKS = [
+  { label: "Instagram", url: siteInfo.socials.instagram },
+  { label: "Behance", url: siteInfo.socials.behance },
+  { label: "YouTube", url: siteInfo.socials.youtube },
+  { label: "LinkedIn", url: siteInfo.socials.linkedin },
+  { label: "ArtStation", url: siteInfo.socials.artstation },
 ];
 
-export default function Footer() {
+export default function Footer({
+  name = siteInfo.name,
+  tagline = "Design, video and 3D, made with care.",
+  links = DEFAULT_LINKS,
+}: {
+  name?: string;
+  tagline?: string;
+  links?: Array<{ label: string; url: string }>;
+}) {
   return (
     <footer className="border-t border-divider">
       <div className="max-w-[1200px] mx-auto px-8 py-16">
@@ -19,19 +27,17 @@ export default function Footer() {
           {/* Left: name + tagline */}
           <div>
             <p className="font-heading font-bold text-primary text-lg tracking-[-0.025em]">
-              {siteInfo.name}
+              {name}
             </p>
-            <p className="text-sm text-secondary mt-1.5">
-              Design, video and 3D, made with care.
-            </p>
+            <p className="text-sm text-secondary mt-1.5">{tagline}</p>
           </div>
 
           {/* Right: social links */}
           <div className="flex flex-wrap gap-3">
-            {SOCIALS.map((social) => (
+            {links.map((social, idx) => (
               <a
-                key={social.key}
-                href={siteInfo.socials[social.key]}
+                key={`${social.label}-${idx}`}
+                href={social.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 border border-secondary/40 text-secondary hover:text-primary hover:border-primary rounded-[2px] px-4 py-2 text-xs font-medium transition-colors duration-200"
@@ -46,7 +52,7 @@ export default function Footer() {
         {/* Bottom divider row */}
         <div className="border-t border-divider pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="text-xs text-secondary">
-            &copy; 2026 {siteInfo.name}. All rights reserved.
+            &copy; 2026 {name}. All rights reserved.
           </p>
           <a
             href="#"

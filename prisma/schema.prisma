@@ -248,3 +248,64 @@ model ContactInquiry {
 
   @@map("contact_inquiries")
 }
+
+// ─────────────────────────────────────────────
+// PORTFOLIO ITEMS (Graphic, Video, Blender)
+// ─────────────────────────────────────────────
+model PortfolioItem {
+  id               String                 @id @default(cuid())
+  section          String                 // GRAPHIC | VIDEO | BLENDER
+  title            String
+  year             Int
+  tags             String[]
+  notes            String?
+  thumbnailUrl     String
+  thumbnailKey     String?
+  outputUrl        String?
+  outputKey        String?
+  outputMimeType   String?
+  externalVideoUrl String?
+  blendFileUrl     String?
+  blendFileKey     String?
+  blendFileName    String?
+  blendFileSize    Int?
+  sortOrder        Int                    @default(0)
+  published        Boolean                @default(true)
+  processShots     PortfolioProcessShot[]
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  @@index([section, published, sortOrder])
+  @@map("portfolio_items")
+}
+
+model PortfolioProcessShot {
+  id        String        @id @default(cuid())
+  itemId    String
+  item      PortfolioItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  url       String
+  key       String?
+  caption   String?
+  sortOrder Int           @default(0)
+  createdAt DateTime      @default(now())
+
+  @@index([itemId, sortOrder])
+  @@map("portfolio_process_shots")
+}
+
+// ─────────────────────────────────────────────
+// PORTFOLIO EXPERIENCE & EDUCATION
+// ─────────────────────────────────────────────
+model PortfolioExperience {
+  id          String   @id @default(cuid())
+  years       String
+  role        String
+  company     String
+  description String
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([sortOrder])
+  @@map("portfolio_experience")
+}

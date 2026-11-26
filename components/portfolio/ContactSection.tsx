@@ -21,7 +21,15 @@ function validate(values: FormState): FormErrors {
 const INPUT_BASE =
   "w-full bg-transparent border rounded-[2px] px-4 py-3 text-sm text-primary placeholder:text-secondary/50 focus:outline-none focus:border-primary transition-colors duration-200";
 
-export default function ContactSection() {
+export default function ContactSection({
+  headline = "Let's make something together.",
+  subtitle = "Open for freelance projects and collaborations.",
+  email = siteInfo.email,
+}: {
+  headline?: string;
+  subtitle?: string;
+  email?: string;
+}) {
   const ref = useReveal<HTMLElement>();
 
   const [values, setValues] = useState<FormState>({
@@ -30,7 +38,9 @@ export default function ContactSection() {
     message: "",
   });
   const [errors, setErrors] = useState<FormErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
   const [sending, setSending] = useState(false);
 
   const handleChange = (
@@ -45,6 +55,7 @@ export default function ContactSection() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
     const errs = validate(values);
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
@@ -53,22 +64,34 @@ export default function ContactSection() {
 
     setSending(true);
     try {
-      await fetch("/api/contact", {
+      const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
       });
-    } catch {
-      // Allow static / offline demo flow to still confirm submission cleanly
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to send message.");
+      }
+
+      setEmailSent(Boolean(data.emailSent));
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
     } finally {
       setSending(false);
-      setSubmitted(true);
     }
   };
 
   const handleReset = () => {
     setValues({ name: "", email: "", message: "" });
     setErrors({});
+    setSubmitError(null);
     setSubmitted(false);
   };
 
@@ -85,19 +108,19 @@ export default function ContactSection() {
             Contact
           </p>
           <h2
-            className="reveal delay-100 font-heading font-bold text-primary tracking-[-0.025em] leading-[1.05] mb-6"
+            className="reveal delay-100 font-heading font-bold text-primary tracking-[-0.025em] leading-[1.05] mb-6 whitespace-pre-line"
             style={{ fontSize: "clamp(2rem, 3.8vw, 3.25rem)" }}
           >
-            Let&apos;s make something together.
+            {headline}
           </h2>
           <p className="reveal delay-200 text-secondary text-base mb-8">
-            Open for freelance projects and collaborations.
+            {subtitle}
           </p>
           <a
-            href={`mailto:${siteInfo.email}`}
+            href={`mailto:${email}`}
             className="reveal delay-300 inline-block text-primary text-lg font-medium border-b-2 border-accent pb-1 hover:border-primary transition-colors duration-200"
           >
-            {siteInfo.email}
+            {email}
           </a>
         </div>
 
@@ -109,10 +132,14 @@ export default function ContactSection() {
                 <Check size={18} className="text-primary" aria-hidden="true" />
               </div>
               <p className="font-heading font-bold text-primary text-2xl tracking-[-0.025em] mb-2">
-                Message sent.
+                Thank you for reaching out.
               </p>
               <p className="text-secondary text-sm leading-relaxed mb-6">
-                Thanks for reaching out — I&apos;ll get back to you soon.
+                We&apos;ve received your message
+                {emailSent
+                  ? " and sent a confirmation to your email"
+                  : ""}
+                . I will connect with you shortly.
               </p>
               <button
                 type="button"
@@ -219,6 +246,15 @@ export default function ContactSection() {
                   </p>
                 )}
               </div>
+
+              {submitError && (
+                <p
+                  role="alert"
+                  className="text-xs text-primary border-l-2 border-accent pl-2.5"
+                >
+                  {submitError}
+                </p>
+              )}
 
               <button
                 type="submit"

@@ -2,7 +2,15 @@
 import { toolsDetail } from "@/lib/portfolio-data";
 import { useReveal } from "@/components/portfolio/useReveal";
 
-export default function AboutSection({ bio }: { bio: string }) {
+export default function AboutSection({
+  heading = "Clean ideas, sharp timing, good light.",
+  bio,
+  tools = toolsDetail,
+}: {
+  heading?: string;
+  bio: string;
+  tools?: Array<{ name: string; use: string }>;
+}) {
   const ref = useReveal<HTMLElement>();
 
   return (
@@ -18,24 +26,24 @@ export default function AboutSection({ bio }: { bio: string }) {
             About
           </p>
           <h2
-            className="reveal delay-100 font-heading font-bold text-primary tracking-[-0.025em] leading-[1.05]"
+            className="reveal delay-100 font-heading font-bold text-primary tracking-[-0.025em] leading-[1.05] whitespace-pre-line"
             style={{ fontSize: "clamp(2rem, 3.8vw, 3.25rem)" }}
           >
-            Clean ideas, sharp timing, good light.
+            {heading}
           </h2>
         </div>
 
         {/* Right */}
         <div className="reveal delay-200">
-          <p className="text-secondary leading-relaxed text-base mb-10">
+          <p className="text-secondary leading-relaxed text-base mb-10 whitespace-pre-line">
             {bio}
           </p>
 
           {/* Tools list */}
           <div className="border-t border-divider">
-            {toolsDetail.map((tool) => (
+            {tools.map((tool, i) => (
               <div
-                key={tool.name}
+                key={`${tool.name}-${i}`}
                 className="flex items-center justify-between gap-4 py-3.5 border-b border-divider"
               >
                 <span className="text-sm text-primary font-medium">

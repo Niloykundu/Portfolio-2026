@@ -1,12 +1,17 @@
 import nodemailer from "nodemailer";
 
-export const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.GMAIL_USER,
-    pass: process.env.GMAIL_APP_PASSWORD,
-  },
-});
+export function isMailerConfigured(): boolean {
+  return Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
 
 export interface ContactEmailPayload {
   name: string;
@@ -14,35 +19,56 @@ export interface ContactEmailPayload {
   projectType?: string;
   budget?: string;
   message: string;
+  recipientEmail?: string;
+  senderDisplayName?: string;
 }
 
 export async function sendContactEmail(data: ContactEmailPayload) {
-  const { name, email, projectType, budget, message } = data;
-  const senderName = process.env.GMAIL_SENDER_NAME || "Niloy Kundu";
-  const gmailUser = process.env.GMAIL_USER!;
+  if (!isMailerConfigured()) {
+    return { sent: false as const, reason: "Gmail credentials not configured" };
+  }
 
-  // ── 1. Notification email sent TO you ─────────────────────────────────────
-  // Plain, personal-looking email avoids spam filters
+  const gmailUser = process.env.GMAIL_USER!;
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: gmailUser,
+      pass: process.env.GMAIL_APP_PASSWORD!,
+    },
+  });
+
+  const { name, email, projectType, budget, message } = data;
+  const senderName =
+    data.senderDisplayName || process.env.GMAIL_SENDER_NAME || "Portfolio";
+  const ownerEmail = data.recipientEmail || gmailUser;
+
+  const safeName = escapeHtml(name);
+  const safeEmail = escapeHtml(email);
+  const safeMessage = escapeHtml(message);
+  const safeSender = escapeHtml(senderName);
+
+  // 1. Notification email sent TO you
   await transporter.sendMail({
     from: `"${senderName}" <${gmailUser}>`,
-    to: gmailUser,
+    to: ownerEmail,
     replyTo: `"${name}" <${email}>`,
     subject: `New project inquiry from ${name}`,
-    // Plain text version (very important for spam score)
     text: [
       `New project inquiry from your portfolio`,
       ``,
       `Name:         ${name}`,
       `Email:        ${email}`,
-      `Project Type: ${projectType || "Not specified"}`,
-      `Budget:       ${budget || "Not specified"}`,
+      projectType ? `Project Type: ${projectType}` : "",
+      budget ? `Budget:       ${budget}` : "",
       ``,
       `Message:`,
       message,
       ``,
       `---`,
       `Reply directly to this email to respond to ${name}.`,
-    ].join("\n"),
+    ]
+      .filter(Boolean)
+      .join("\n"),
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1a1a1a;">
         <p style="font-size:14px;color:#555;margin-bottom:24px;">
@@ -52,81 +78,69 @@ export async function sendContactEmail(data: ContactEmailPayload) {
         <table style="width:100%;border-collapse:collapse;font-size:15px;">
           <tr>
             <td style="padding:10px 0;border-bottom:1px solid #eee;color:#888;width:120px;font-size:13px;">Name</td>
-            <td style="padding:10px 0;border-bottom:1px solid #eee;font-weight:600;">${name}</td>
+            <td style="padding:10px 0;border-bottom:1px solid #eee;font-weight:600;">${safeName}</td>
           </tr>
           <tr>
             <td style="padding:10px 0;border-bottom:1px solid #eee;color:#888;font-size:13px;">Email</td>
             <td style="padding:10px 0;border-bottom:1px solid #eee;">
-              <a href="mailto:${email}" style="color:#b8862e;text-decoration:none;">${email}</a>
+              <a href="mailto:${safeEmail}" style="color:#59432D;text-decoration:none;">${safeEmail}</a>
             </td>
           </tr>
-          ${projectType ? `
-          <tr>
-            <td style="padding:10px 0;border-bottom:1px solid #eee;color:#888;font-size:13px;">Project</td>
-            <td style="padding:10px 0;border-bottom:1px solid #eee;">${projectType}</td>
-          </tr>` : ""}
-          ${budget ? `
-          <tr>
-            <td style="padding:10px 0;border-bottom:1px solid #eee;color:#888;font-size:13px;">Budget</td>
-            <td style="padding:10px 0;border-bottom:1px solid #eee;">${budget}</td>
-          </tr>` : ""}
         </table>
 
-        <div style="margin-top:24px;padding:16px;background:#f9f9f9;border-left:3px solid #b8862e;">
+        <div style="margin-top:24px;padding:16px;background:#f9f9f9;border-left:3px solid #59432D;">
           <p style="margin:0 0 6px;color:#888;font-size:12px;text-transform:uppercase;letter-spacing:1px;">Message</p>
-          <p style="margin:0;font-size:15px;line-height:1.7;white-space:pre-wrap;color:#1a1a1a;">${message}</p>
+          <p style="margin:0;font-size:15px;line-height:1.7;white-space:pre-wrap;color:#1a1a1a;">${safeMessage}</p>
         </div>
 
         <p style="margin-top:24px;font-size:13px;color:#aaa;">
-          Hit reply to respond directly to ${name}.
+          Hit reply to respond directly to ${safeName}.
         </p>
       </div>
     `,
   });
 
-  // ── 2. Thank-you email sent TO the client ─────────────────────────────────
-  // Personal tone, plain language, no spam trigger phrases
-  const firstName = name.split(" ")[0];
+  // 2. Thank-you confirmation email sent TO the client
+  const firstName = name.trim().split(" ")[0] || name;
+  const safeFirstName = escapeHtml(firstName);
+
   await transporter.sendMail({
     from: `"${senderName}" <${gmailUser}>`,
     to: `"${name}" <${email}>`,
-    subject: `Got your message, ${firstName} — I'll be in touch soon`,
+    replyTo: ownerEmail,
+    subject: `Thank you for reaching out, ${firstName} — I'll connect shortly`,
     text: [
-      `Hey ${firstName},`,
+      `Hi ${firstName},`,
       ``,
-      `Thanks for getting in touch! I've received your message and will`,
-      `get back to you within 24 hours.`,
+      `Thank you for your message! I've received your inquiry and will connect with you shortly.`,
       ``,
-      `Here's a quick recap of what you sent:`,
-      projectType ? `Project type: ${projectType}` : "",
-      budget ? `Budget: ${budget}` : "",
-      ``,
-      message.substring(0, 300) + (message.length > 300 ? "..." : ""),
+      `Here's a quick copy of what you sent:`,
+      message.substring(0, 400) + (message.length > 400 ? "..." : ""),
       ``,
       `Talk soon,`,
       senderName,
-    ].filter(Boolean).join("\n"),
+    ].join("\n"),
     html: `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1a1a1a;font-size:15px;line-height:1.7;">
-        <p>Hey ${firstName},</p>
+        <p>Hi ${safeFirstName},</p>
 
         <p>
-          Thanks for getting in touch! I've received your message and
-          will get back to you within <strong>24 hours</strong>.
+          Thank you for getting in touch! I&apos;ve received your message and will connect with you shortly.
         </p>
 
-        <p>Here's a quick recap of what you sent:</p>
+        <p style="color:#666;font-size:13px;margin-bottom:8px;">Here is a quick copy of what you sent:</p>
 
-        <div style="padding:16px 20px;background:#f9f9f9;border-left:3px solid #b8862e;margin:20px 0;">
-          ${projectType ? `<p style="margin:4px 0;font-size:13px;color:#555;">Project: <strong style="color:#1a1a1a;">${projectType}</strong></p>` : ""}
-          ${budget ? `<p style="margin:4px 0;font-size:13px;color:#555;">Budget: <strong style="color:#1a1a1a;">${budget}</strong></p>` : ""}
-          <p style="margin:${projectType || budget ? "12px" : "0"} 0 0;font-size:14px;color:#444;white-space:pre-wrap;">
-            ${message.substring(0, 300)}${message.length > 300 ? "…" : ""}
-          </p>
+        <div style="padding:16px 20px;background:#f9f9f9;border-left:3px solid #59432D;margin:16px 0;">
+          <p style="margin:0;white-space:pre-wrap;color:#1a1a1a;">${safeMessage}</p>
         </div>
 
-        <p>Talk soon,<br><strong>${senderName}</strong></p>
+        <p style="margin-top:24px;">
+          Best,<br/>
+          <strong>${safeSender}</strong>
+        </p>
       </div>
     `,
   });
+
+  return { sent: true as const };
 }
