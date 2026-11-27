@@ -182,6 +182,26 @@ function formatMB(bytes?: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function isVerticalVideoItem(item: {
+  section: Section;
+  tags: string[];
+  externalVideoUrl?: string | null;
+}): boolean {
+  if (item.section !== "VIDEO") return false;
+  if (item.externalVideoUrl && /\/shorts\//i.test(item.externalVideoUrl)) {
+    return true;
+  }
+  return item.tags.some((t) => {
+    const l = t.toLowerCase();
+    return (
+      l.includes("reel") ||
+      l.includes("short") ||
+      l.includes("9:16") ||
+      l.includes("vertical")
+    );
+  });
+}
+
 const SECTION_META: Record<
   Section,
   { num: string; label: string; desc: string }
@@ -226,6 +246,9 @@ export default function AdminDashboard({ adminId }: { adminId?: string }) {
 
   // Form state
   const [section, setSection] = useState<Section>("BLENDER");
+  const [videoFormat, setVideoFormat] = useState<"16:9" | "9:16">("16:9");
+  const [listFilter, setListFilter] = useState<"ALL" | Section>("ALL");
+  const [showAllList, setShowAllList] = useState(false);
   const [title, setTitle] = useState("");
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [tagsText, setTagsText] = useState("");
@@ -305,6 +328,7 @@ export default function AdminDashboard({ adminId }: { adminId?: string }) {
   const resetForm = () => {
     setEditingItem(null);
     setClearBlendOnEdit(false);
+    setVideoFormat("16:9");
     setTitle("");
     setYear(String(new Date().getFullYear()));
     setTagsText("");
@@ -324,6 +348,7 @@ export default function AdminDashboard({ adminId }: { adminId?: string }) {
     setEditingItem(item);
     setClearBlendOnEdit(false);
     setSection(item.section);
+    setVideoFormat(isVerticalVideoItem(item) ? "9:16" : "16:9");
     setTitle(item.title);
     setYear(String(item.year));
     setTagsText(item.tags.join(", "));
@@ -446,10 +471,35 @@ export default function AdminDashboard({ adminId }: { adminId?: string }) {
       );
       setProgress(100);
 
-      const tags = tagsText
+      let tags = tagsText
         .split(",")
         .map((t) => t.trim())
         .filter(Boolean);
+
+      if (section === "VIDEO") {
+        if (videoFormat === "9:16") {
+          const hasVerticalTag = tags.some((t) => {
+            const l = t.toLowerCase();
+            return (
+              l.includes("reel") ||
+              l.includes("short") ||
+              l.includes("9:16") ||
+              l.includes("vertical")
+            );
+          });
+          if (!hasVerticalTag) tags = [...tags, "Shorts"];
+        } else {
+          tags = tags.filter((t) => {
+            const l = t.toLowerCase();
+            return (
+              !l.includes("reel") &&
+              !l.includes("short") &&
+              !l.includes("9:16") &&
+              !l.includes("vertical")
+            );
+          });
+        }
+      }
 
       if (isEdit && editingItem) {
         const nextThumbnailUrl =
@@ -812,6 +862,48 @@ export default function AdminDashboard({ adminId }: { adminId?: string }) {
                 {SECTION_META[section].desc}
               </p>
             </div>
+
+            {section === "VIDEO" && (
+              <div>
+                <p className="text-[13px] uppercase tracking-[0.14em] text-secondary mb-3">
+                  Video Ratio
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setVideoFormat("16:9")}
+                    className={`p-3 rounded-[2px] border text-left transition-colors cursor-pointer ${
+                      videoFormat === "16:9"
+                        ? "bg-accent border-accent text-primary"
+                        : "border-divider text-secondary hover:border-secondary/60 hover:text-primary"
+                    }`}
+                  >
+                    <span className="block text-xs font-semibold">
+                      16:9 Widescreen
+                    </span>
+                    <span className="block text-[11px] opacity-80 mt-0.5">
+                      YouTube, commercial, cinematic
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVideoFormat("9:16")}
+                    className={`p-3 rounded-[2px] border text-left transition-colors cursor-pointer ${
+                      videoFormat === "9:16"
+                        ? "bg-accent border-accent text-primary"
+                        : "border-divider text-secondary hover:border-secondary/60 hover:text-primary"
+                    }`}
+                  >
+                    <span className="block text-xs font-semibold">
+                      9:16 Reels &amp; Shorts
+                    </span>
+                    <span className="block text-[11px] opacity-80 mt-0.5">
+                      Vertical thumbnail &amp; player
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Metadata row */}
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px] gap-4">
@@ -1197,7 +1289,7 @@ export default function AdminDashboard({ adminId }: { adminId?: string }) {
 
           {/* Right: Existing Uploaded Projects */}
           <div className="border-t lg:border-t-0 lg:border-l border-divider pt-10 lg:pt-0 lg:pl-12">
-            <div className="flex items-baseline justify-between border-b border-divider pb-4 mb-6">
+            <div className="flex items-baseline justify-between border-b border-divider pb-4 mb-4">
               <h2 className="font-heading font-bold text-primary text-xl tracking-[-0.025em]">
                 Uploaded projects
               </h2>
@@ -1205,6 +1297,28 @@ export default function AdminDashboard({ adminId }: { adminId?: string }) {
                 {items.length} total
               </span>
             </div>
+
+            {items.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-5">
+                {(["ALL", "GRAPHIC", "VIDEO", "BLENDER"] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => {
+                      setListFilter(f);
+                      setShowAllList(false);
+                    }}
+                    className={`px-2.5 py-1 rounded-[2px] text-[11px] uppercase tracking-[0.08em] border transition-colors cursor-pointer ${
+                      listFilter === f
+                        ? "bg-accent border-accent text-primary"
+                        : "border-divider text-secondary hover:text-primary"
+                    }`}
+                  >
+                    {f === "ALL" ? "All" : f}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {loadingList ? (
               <p className="text-sm text-secondary">Loading projects...</p>
@@ -1215,62 +1329,105 @@ export default function AdminDashboard({ adminId }: { adminId?: string }) {
                 live portfolio.
               </p>
             ) : (
-              <div className="divide-y divide-divider">
-                {items.map((item) => {
-                  const isEditingThis = editingItem?.id === item.id;
-                  return (
-                    <div
-                      key={item.id}
-                      className={`py-4 flex items-center gap-4 justify-between ${
-                        isEditingThis ? "bg-tile/30 -mx-3 px-3 rounded-[2px]" : ""
-                      }`}
-                    >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <img
-                          src={item.thumbnailUrl}
-                          alt={item.title}
-                          className="w-14 h-14 object-cover rounded-[2px] border border-divider bg-tile flex-shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-primary truncate">
-                            {item.title}
-                          </p>
-                          <p className="text-[11px] uppercase tracking-[0.1em] text-secondary mt-0.5 truncate">
-                            {item.section} · {item.year}
-                            {item.blendFileName
-                              ? ` · ${item.blendFileName}`
-                              : ""}
-                            {item.processShots.length > 0
-                              ? ` · ${item.processShots.length} process`
-                              : ""}
-                          </p>
-                        </div>
-                      </div>
+              (() => {
+                const filtered =
+                  listFilter === "ALL"
+                    ? items
+                    : items.filter((i) => i.section === listFilter);
+                const visible = showAllList ? filtered : filtered.slice(0, 6);
 
-                      <div className="flex items-center gap-1 flex-shrink-0">
+                return (
+                  <>
+                    <div className="divide-y divide-divider">
+                      {visible.map((item) => {
+                        const isEditingThis = editingItem?.id === item.id;
+                        const isVert = isVerticalVideoItem(item);
+                        const thumbClass =
+                          item.section === "VIDEO"
+                            ? isVert
+                              ? "w-10 h-16"
+                              : "w-16 h-10"
+                            : "w-14 h-14";
+
+                        return (
+                          <div
+                            key={item.id}
+                            className={`py-4 flex items-center gap-4 justify-between ${
+                              isEditingThis
+                                ? "bg-tile/30 -mx-3 px-3 rounded-[2px]"
+                                : ""
+                            }`}
+                          >
+                            <div className="flex items-center gap-3.5 min-w-0">
+                              <img
+                                src={item.thumbnailUrl}
+                                alt={item.title}
+                                className={`${thumbClass} object-cover rounded-[2px] border border-divider bg-tile flex-shrink-0`}
+                              />
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-primary truncate">
+                                  {item.title}
+                                </p>
+                                <p className="text-[11px] uppercase tracking-[0.1em] text-secondary mt-0.5 truncate">
+                                  {item.section}
+                                  {item.section === "VIDEO"
+                                    ? isVert
+                                      ? " · 9:16"
+                                      : " · 16:9"
+                                    : ""}
+                                  {" · "}
+                                  {item.year}
+                                  {item.blendFileName
+                                    ? ` · ${item.blendFileName}`
+                                    : ""}
+                                  {item.processShots.length > 0
+                                    ? ` · ${item.processShots.length} process`
+                                    : ""}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => startEditing(item)}
+                                className="text-secondary hover:text-primary p-2 cursor-pointer"
+                                aria-label={`Edit ${item.title}`}
+                                title="Edit project"
+                              >
+                                <Pencil size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(item.id, item.title)}
+                                className="text-secondary hover:text-primary p-2 cursor-pointer"
+                                aria-label={`Delete ${item.title}`}
+                                title="Delete project"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {filtered.length > 6 && (
+                      <div className="mt-5">
                         <button
                           type="button"
-                          onClick={() => startEditing(item)}
-                          className="text-secondary hover:text-primary p-2 cursor-pointer"
-                          aria-label={`Edit ${item.title}`}
-                          title="Edit project"
+                          onClick={() => setShowAllList((v) => !v)}
+                          className="border border-secondary/45 hover:border-primary text-primary px-4 py-2 rounded-[2px] text-xs font-medium transition-colors cursor-pointer"
                         >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(item.id, item.title)}
-                          className="text-secondary hover:text-primary p-2 cursor-pointer"
-                          aria-label={`Delete ${item.title}`}
-                          title="Delete project"
-                        >
-                          <Trash2 size={15} />
+                          {showAllList
+                            ? "Show less"
+                            : `Show all (${filtered.length})`}
                         </button>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    )}
+                  </>
+                );
+              })()
             )}
           </div>
         </div>

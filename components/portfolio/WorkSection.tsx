@@ -28,6 +28,45 @@ function isVideoMedia(url?: string, mimeType?: string): boolean {
   return /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url);
 }
 
+function isVerticalVideo(project: Project): boolean {
+  if (project.videoUrl && /\/shorts\//i.test(project.videoUrl)) return true;
+  const tagSet = project.tags.map((t) => t.toLowerCase());
+  return tagSet.some(
+    (t) =>
+      t.includes("reel") ||
+      t.includes("short") ||
+      t.includes("9:16") ||
+      t.includes("vertical")
+  );
+}
+
+function toEmbedUrl(url?: string): string | undefined {
+  if (!url) return undefined;
+  try {
+    const u = new URL(url);
+    if (u.hostname.includes("youtube.com")) {
+      if (u.pathname.startsWith("/embed/")) return url;
+      if (u.pathname.startsWith("/shorts/")) {
+        const id = u.pathname.split("/shorts/")[1]?.split("/")[0];
+        if (id) return `https://www.youtube.com/embed/${id}`;
+      }
+      const v = u.searchParams.get("v");
+      if (v) return `https://www.youtube.com/embed/${v}`;
+    }
+    if (u.hostname === "youtu.be") {
+      const id = u.pathname.slice(1).split("/")[0];
+      if (id) return `https://www.youtube.com/embed/${id}`;
+    }
+    if (u.hostname.includes("vimeo.com") && !u.pathname.startsWith("/video/")) {
+      const id = u.pathname.slice(1).split("/")[0];
+      if (id && /^\d+$/.test(id)) return `https://player.vimeo.com/video/${id}`;
+    }
+  } catch {
+    // return as-is if not a full URL
+  }
+  return url;
+}
+
 /* ─── Reusable Project Tile ─────────────────────────────────────────── */
 function ProjectTile({
   project,
@@ -221,7 +260,7 @@ function MediaLightbox({
         ) : current.videoUrl ? (
           <div className="w-full aspect-video border border-divider rounded-[2px] overflow-hidden bg-bg">
             <iframe
-              src={current.videoUrl}
+              src={toEmbedUrl(current.videoUrl)}
               title={current.title}
               className="w-full h-full"
               allow="autoplay; fullscreen; picture-in-picture"
@@ -388,6 +427,7 @@ function VideoModal({
 
   const showingShot =
     activeShotIndex !== null ? processShots[activeShotIndex] : null;
+  const vertical = !showingShot && isVerticalVideo(project);
 
   return (
     <div
@@ -419,7 +459,13 @@ function VideoModal({
             />
           </div>
         ) : project.outputUrl ? (
-          <div className="w-full aspect-video border border-divider rounded-[2px] overflow-hidden bg-bg">
+          <div
+            className={
+              vertical
+                ? "aspect-[9/16] h-[min(74vh,680px)] max-w-full mx-auto border border-divider rounded-[2px] overflow-hidden bg-bg"
+                : "w-full aspect-video border border-divider rounded-[2px] overflow-hidden bg-bg"
+            }
+          >
             <video
               src={project.outputUrl}
               poster={project.image}
@@ -430,9 +476,15 @@ function VideoModal({
             />
           </div>
         ) : (
-          <div className="w-full aspect-video border border-divider rounded-[2px] overflow-hidden bg-bg">
+          <div
+            className={
+              vertical
+                ? "aspect-[9/16] h-[min(74vh,680px)] max-w-full mx-auto border border-divider rounded-[2px] overflow-hidden bg-bg"
+                : "w-full aspect-video border border-divider rounded-[2px] overflow-hidden bg-bg"
+            }
+          >
             <iframe
-              src={project.videoUrl}
+              src={toEmbedUrl(project.videoUrl)}
               title={project.title}
               className="w-full h-full"
               allow="autoplay; fullscreen; picture-in-picture"
@@ -543,6 +595,10 @@ export default function WorkSection({
   // Video modal state
   const [activeVideo, setActiveVideo] = useState<Project | null>(null);
 
+  // Show-all toggles for Video Editing rows
+  const [showAllWide, setShowAllWide] = useState(false);
+  const [showAllVertical, setShowAllVertical] = useState(false);
+
   const openLightbox = (projects: Project[], idx: number) => {
     setLightboxProjects(projects);
     setLightboxIndex(idx);
@@ -605,20 +661,89 @@ export default function WorkSection({
             title="Video editing"
             desc="YouTube, short-form and commercial cuts. Click a tile to play."
           />
-          <div className="reveal grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-            {videoItems.map((project) => (
-              <ProjectTile
-                key={project.id}
-                project={project}
-                aspectClass="aspect-video"
-                onClick={() =>
-                  (project.outputUrl || project.videoUrl) &&
-                  setActiveVideo(project)
-                }
-                showPlay
-              />
-            ))}
-          </div>
+          {(() => {
+            const widescreen = videoItems.filter((p) => !isVerticalVideo(p));
+            const vertical = videoItems.filter((p) => isVerticalVideo(p));
+            const visibleWide = showAllWide
+              ? widescreen
+              : widescreen.slice(0, 3);
+            const visibleVertical = showAllVertical
+              ? vertical
+              : vertical.slice(0, 4);
+
+            return (
+              <div className="space-y-12">
+                {widescreen.length > 0 && (
+                  <div>
+                    <div className="reveal grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                      {visibleWide.map((project) => (
+                        <ProjectTile
+                          key={project.id}
+                          project={project}
+                          aspectClass="aspect-video"
+                          onClick={() =>
+                            (project.outputUrl || project.videoUrl) &&
+                            setActiveVideo(project)
+                          }
+                          showPlay
+                        />
+                      ))}
+                    </div>
+                    {widescreen.length > 3 && (
+                      <div className="mt-6">
+                        <button
+                          type="button"
+                          onClick={() => setShowAllWide((v) => !v)}
+                          className="border border-secondary/45 hover:border-primary text-primary px-5 py-2 rounded-[2px] text-xs font-medium transition-colors cursor-pointer"
+                        >
+                          {showAllWide
+                            ? "Show less"
+                            : `Show all (${widescreen.length})`}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {vertical.length > 0 && (
+                  <div>
+                    {widescreen.length > 0 && (
+                      <p className="text-[11px] uppercase tracking-[0.14em] text-secondary mb-5">
+                        Reels &amp; Shorts (9:16)
+                      </p>
+                    )}
+                    <div className="reveal grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
+                      {visibleVertical.map((project) => (
+                        <ProjectTile
+                          key={project.id}
+                          project={project}
+                          aspectClass="aspect-[9/16]"
+                          onClick={() =>
+                            (project.outputUrl || project.videoUrl) &&
+                            setActiveVideo(project)
+                          }
+                          showPlay
+                        />
+                      ))}
+                    </div>
+                    {vertical.length > 4 && (
+                      <div className="mt-6">
+                        <button
+                          type="button"
+                          onClick={() => setShowAllVertical((v) => !v)}
+                          className="border border-secondary/45 hover:border-primary text-primary px-5 py-2 rounded-[2px] text-xs font-medium transition-colors cursor-pointer"
+                        >
+                          {showAllVertical
+                            ? "Show less"
+                            : `Show all (${vertical.length})`}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {/* 03 Blender projects */}
