@@ -17,12 +17,6 @@ const WORK_OPTIONS = [
     desc: "YouTube, short-form and commercial cuts.",
     target: "#work-video",
   },
-  {
-    num: "03",
-    title: "Blender 3D",
-    desc: "3D scenes, renders, animations & .blend files.",
-    target: "#work-blender",
-  },
 ];
 
 export default function WelcomePickerModal() {

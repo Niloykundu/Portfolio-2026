@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireAuth, isAuthError } from "@/lib/auth";
 import { siteInfo } from "@/lib/portfolio-data";
 import { deleteObjectFromStorage, isDatabaseConfigured } from "@/lib/storage";
+import { revalidatePortfolioCache } from "@/lib/cache";
 
 const DEFAULT_HERO = {
   editorName: siteInfo.name,
@@ -30,6 +31,7 @@ export async function GET() {
       return NextResponse.json({ hero: DEFAULT_HERO });
     }
 
+    revalidatePortfolioCache();
     return NextResponse.json({
       hero: {
         editorName: row.editorName,
@@ -140,6 +142,7 @@ export async function PATCH(req: NextRequest) {
       },
     });
 
+    revalidatePortfolioCache();
     return NextResponse.json({
       hero: {
         editorName: updated.editorName,

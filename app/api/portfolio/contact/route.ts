@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireAuth, isAuthError } from "@/lib/auth";
 import { siteInfo } from "@/lib/portfolio-data";
 import { isDatabaseConfigured } from "@/lib/storage";
+import { revalidatePortfolioCache } from "@/lib/cache";
 
 const DEFAULT_CONTACT = {
   headline: "Let's make something together.",
@@ -95,6 +96,7 @@ export async function PATCH(req: NextRequest) {
       },
     });
 
+    revalidatePortfolioCache();
     return NextResponse.json({
       contact: { headline, subtitle, email },
     });

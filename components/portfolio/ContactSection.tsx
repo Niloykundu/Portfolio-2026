@@ -122,6 +122,19 @@ export default function ContactSection({
           >
             {email}
           </a>
+
+          <div className="reveal delay-300 mt-6 space-y-1.5 text-sm text-secondary">
+            <p>
+              Phone:{" "}
+              <a
+                href={`tel:${siteInfo.phone.replace(/\s+/g, "")}`}
+                className="text-primary hover:underline"
+              >
+                {siteInfo.phone}
+              </a>
+            </p>
+            <p>Location: {siteInfo.location}</p>
+          </div>
         </div>
 
         {/* Right: form */}

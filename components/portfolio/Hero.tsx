@@ -1,5 +1,8 @@
 "use client";
+import { useState } from "react";
+import { FileText } from "lucide-react";
 import { useReveal } from "@/components/portfolio/useReveal";
+import ResumeModal from "@/components/portfolio/ResumeModal";
 
 export default function Hero({
   name,
@@ -21,6 +24,7 @@ export default function Hero({
   secondaryCtaText?: string;
 }) {
   const ref = useReveal<HTMLElement>();
+  const [resumeOpen, setResumeOpen] = useState(false);
 
   const scrollTo = (href: string) => {
     const el = document.querySelector(href);
@@ -79,6 +83,14 @@ export default function Hero({
           >
             {secondaryCtaText}
           </a>
+          <button
+            type="button"
+            onClick={() => setResumeOpen(true)}
+            className="inline-flex items-center gap-2 border border-secondary/45 text-primary px-6 py-3 rounded-[2px] text-sm font-medium hover:border-primary transition-colors duration-200 cursor-pointer"
+          >
+            <FileText size={15} aria-hidden="true" />
+            Resume
+          </button>
         </div>
       </div>
 
@@ -88,10 +100,14 @@ export default function Hero({
           <img
             src={portrait}
             alt={`${name} — portrait`}
+            fetchPriority="high"
+            decoding="async"
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700"
           />
         </div>
       </div>
+
+      <ResumeModal open={resumeOpen} onClose={() => setResumeOpen(false)} />
     </section>
   );
 }

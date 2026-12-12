@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAuth, isAuthError } from "@/lib/auth";
 import { deleteObjectFromStorage } from "@/lib/storage";
+import { revalidatePortfolioCache } from "@/lib/cache";
 
 const VALID_SECTIONS = new Set(["GRAPHIC", "VIDEO", "BLENDER"]);
 
@@ -176,6 +177,7 @@ export async function PATCH(
       );
     }
 
+    revalidatePortfolioCache();
     return NextResponse.json({ item });
   } catch (err) {
     console.error("PATCH /api/portfolio/[id] error:", err);
@@ -221,6 +223,7 @@ export async function DELETE(
       keysToDelete.map((key) => deleteObjectFromStorage(key))
     );
 
+    revalidatePortfolioCache();
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("DELETE /api/portfolio/[id] error:", err);

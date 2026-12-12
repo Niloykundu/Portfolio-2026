@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireAuth, isAuthError } from "@/lib/auth";
 import { siteInfo } from "@/lib/portfolio-data";
 import { isDatabaseConfigured } from "@/lib/storage";
+import { revalidatePortfolioCache } from "@/lib/cache";
 
 const DEFAULT_LINKS = [
   { label: "Instagram", url: siteInfo.socials.instagram },
@@ -16,6 +17,7 @@ const DEFAULT_TAGLINE = "Design, video and 3D, made with care.";
 
 export async function GET() {
   if (!isDatabaseConfigured()) {
+    revalidatePortfolioCache();
     return NextResponse.json({
       socials: {
         tagline: DEFAULT_TAGLINE,
@@ -30,6 +32,7 @@ export async function GET() {
       prisma.siteSettings.findUnique({ where: { id: "singleton" } }),
     ]);
 
+    revalidatePortfolioCache();
     return NextResponse.json({
       socials: {
         tagline: settings?.footerText || DEFAULT_TAGLINE,
@@ -41,6 +44,7 @@ export async function GET() {
     });
   } catch (err) {
     console.error("GET /api/portfolio/socials error:", err);
+    revalidatePortfolioCache();
     return NextResponse.json({
       socials: {
         tagline: DEFAULT_TAGLINE,
@@ -95,6 +99,7 @@ export async function PATCH(req: NextRequest) {
       }),
     ]);
 
+    revalidatePortfolioCache();
     return NextResponse.json({
       socials: {
         tagline,

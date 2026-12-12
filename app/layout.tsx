@@ -54,11 +54,33 @@ export const metadata: Metadata = {
   },
 };
 
+function getStorageOrigin(): string | null {
+  const raw = process.env.AWS_ENDPOINT_URL_S3;
+  if (!raw) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const storageOrigin = getStorageOrigin();
+
   return (
     <html lang="en" className={`${inter.variable} ${bricolage.variable}`}>
+      {storageOrigin && (
+        <head>
+          <link rel="dns-prefetch" href={storageOrigin} />
+          <link
+            rel="preconnect"
+            href={storageOrigin}
+            crossOrigin="anonymous"
+          />
+        </head>
+      )}
       <body className="bg-bg text-primary antialiased">{children}</body>
     </html>
   );

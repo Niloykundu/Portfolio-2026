@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAuth, isAuthError } from "@/lib/auth";
 import { isDatabaseConfigured } from "@/lib/storage";
+import { revalidatePortfolioCache } from "@/lib/cache";
 
 const VALID_SECTIONS = new Set(["GRAPHIC", "VIDEO", "BLENDER"]);
 
@@ -140,6 +141,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    revalidatePortfolioCache();
     return NextResponse.json({ item }, { status: 201 });
   } catch (err) {
     console.error("POST /api/portfolio error:", err);

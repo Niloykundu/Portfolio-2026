@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireAuth, isAuthError } from "@/lib/auth";
 import { experience, siteInfo } from "@/lib/portfolio-data";
 import { isDatabaseConfigured } from "@/lib/storage";
+import { revalidatePortfolioCache } from "@/lib/cache";
 
 const DEFAULT_EXPERIENCE = {
   items: experience.map((e) => ({
@@ -25,6 +26,7 @@ export async function GET() {
       prisma.about.findFirst(),
     ]);
 
+    revalidatePortfolioCache();
     return NextResponse.json({
       experience: {
         items:
@@ -135,6 +137,7 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
+    revalidatePortfolioCache();
     return NextResponse.json({
       experience: {
         items: cleanedItems,

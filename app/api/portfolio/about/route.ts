@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireAuth, isAuthError } from "@/lib/auth";
 import { siteInfo, toolsDetail } from "@/lib/portfolio-data";
 import { isDatabaseConfigured } from "@/lib/storage";
+import { revalidatePortfolioCache } from "@/lib/cache";
 
 const DEFAULT_ABOUT = {
   heading: "Clean ideas, sharp timing, good light.",
@@ -21,6 +22,7 @@ export async function GET() {
       prisma.software.findMany({ orderBy: { sortOrder: "asc" } }),
     ]);
 
+    revalidatePortfolioCache();
     return NextResponse.json({
       about: {
         heading:
@@ -103,6 +105,7 @@ export async function PATCH(req: NextRequest) {
       savedTools = cleaned;
     }
 
+    revalidatePortfolioCache();
     return NextResponse.json({
       about: {
         heading,

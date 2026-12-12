@@ -21,16 +21,27 @@ export default function AboutSection({
     >
       <div className="max-w-[1200px] mx-auto px-8 py-28 grid grid-cols-1 md:grid-cols-2 gap-14 md:gap-24">
         {/* Left */}
-        <div>
-          <p className="reveal text-[13px] uppercase tracking-[0.14em] text-secondary mb-3">
-            About
-          </p>
-          <h2
-            className="reveal delay-100 font-heading font-bold text-primary tracking-[-0.025em] leading-[1.05] whitespace-pre-line"
-            style={{ fontSize: "clamp(2rem, 3.8vw, 3.25rem)" }}
-          >
-            {heading}
-          </h2>
+        <div className="flex flex-col justify-between gap-10">
+          <div>
+            <p className="reveal text-[13px] uppercase tracking-[0.14em] text-secondary mb-3">
+              About
+            </p>
+            <h2
+              className="reveal delay-100 font-heading font-bold text-primary tracking-[-0.025em] leading-[1.05] whitespace-pre-line"
+              style={{ fontSize: "clamp(2rem, 3.8vw, 3.25rem)" }}
+            >
+              {heading}
+            </h2>
+          </div>
+
+          <div className="reveal delay-200 group aspect-square w-full max-w-[420px] bg-tile border border-divider rounded-[2px] overflow-hidden">
+            <img
+              src="/assets/images/about-editing-square.jpg"
+              alt="Great editing is not about effects — it's about feeling"
+              loading="lazy"
+              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700"
+            />
+          </div>
         </div>
 
         {/* Right */}

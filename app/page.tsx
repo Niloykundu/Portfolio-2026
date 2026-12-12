@@ -16,7 +16,7 @@ import ContactSection from "@/components/portfolio/ContactSection";
 import Footer from "@/components/portfolio/Footer";
 import WelcomePickerModal from "@/components/portfolio/WelcomePickerModal";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function PortfolioPage() {
   const [hero, about, exp, contact, footer, { graphic, video, blender }] =

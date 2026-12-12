@@ -12,7 +12,6 @@ import type { Project } from "@/lib/portfolio-data";
 import {
   graphicProjects,
   videoProjects,
-  blenderProjects,
 } from "@/lib/portfolio-data";
 import { useReveal } from "@/components/portfolio/useReveal";
 
@@ -37,6 +36,18 @@ function isVerticalVideo(project: Project): boolean {
       t.includes("short") ||
       t.includes("9:16") ||
       t.includes("vertical")
+  );
+}
+
+function isLandscapeGraphic(project: Project): boolean {
+  const tagSet = project.tags.map((t) => t.toLowerCase());
+  return tagSet.some(
+    (t) =>
+      t.includes("thumbnail") ||
+      t.includes("youtube") ||
+      t.includes("16:9") ||
+      t.includes("landscape") ||
+      t.includes("banner")
   );
 }
 
@@ -67,16 +78,30 @@ function toEmbedUrl(url?: string): string | undefined {
   return url;
 }
 
+const prefetchedVideos = new Set<string>();
+
+function prefetchVideo(url?: string) {
+  if (!url || typeof window === "undefined" || prefetchedVideos.has(url)) return;
+  prefetchedVideos.add(url);
+  fetch(url, {
+    headers: { Range: "bytes=0-524287" },
+    mode: "cors",
+    credentials: "omit",
+  }).catch(() => {});
+}
+
 /* ─── Reusable Project Tile ─────────────────────────────────────────── */
 function ProjectTile({
   project,
   aspectClass,
   onClick,
+  onPrefetch,
   showPlay = false,
 }: {
   project: Project;
   aspectClass: string;
   onClick: () => void;
+  onPrefetch?: () => void;
   showPlay?: boolean;
 }) {
   const processCount = project.processShots?.length ?? 0;
@@ -85,6 +110,8 @@ function ProjectTile({
     <button
       type="button"
       onClick={onClick}
+      onMouseEnter={onPrefetch}
+      onFocus={onPrefetch}
       className="group text-left w-full cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-[2px]"
     >
       <div
@@ -94,6 +121,7 @@ function ProjectTile({
           src={project.image}
           alt={project.title}
           loading="lazy"
+          decoding="async"
           className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-700"
         />
         {showPlay && (
@@ -410,6 +438,7 @@ function VideoModal({
 }) {
   const processShots = project.processShots ?? [];
   const [activeShotIndex, setActiveShotIndex] = useState<number | null>(null);
+  const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -460,18 +489,25 @@ function VideoModal({
           </div>
         ) : project.outputUrl ? (
           <div
-            className={
+            className={`relative ${
               vertical
                 ? "aspect-[9/16] h-[min(74vh,680px)] max-w-full mx-auto border border-divider rounded-[2px] overflow-hidden bg-bg"
                 : "w-full aspect-video border border-divider rounded-[2px] overflow-hidden bg-bg"
-            }
+            }`}
           >
+            {!videoReady && (
+              <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-bg/55 text-xs uppercase tracking-[0.14em] text-secondary">
+                Loading video...
+              </div>
+            )}
             <video
               src={project.outputUrl}
               poster={project.image}
               controls
               autoPlay
               playsInline
+              preload="auto"
+              onCanPlay={() => setVideoReady(true)}
               className="w-full h-full object-contain"
             />
           </div>
@@ -579,7 +615,6 @@ function VideoModal({
 export default function WorkSection({
   graphicItems = graphicProjects,
   videoItems = videoProjects,
-  blenderItems = blenderProjects,
 }: {
   graphicItems?: Project[];
   videoItems?: Project[];
@@ -595,7 +630,9 @@ export default function WorkSection({
   // Video modal state
   const [activeVideo, setActiveVideo] = useState<Project | null>(null);
 
-  // Show-all toggles for Video Editing rows
+  // Show-all toggles & category filter
+  const [showAllPosters, setShowAllPosters] = useState(false);
+  const [videoCategory, setVideoCategory] = useState<string>("All");
   const [showAllWide, setShowAllWide] = useState(false);
   const [showAllVertical, setShowAllVertical] = useState(false);
 
@@ -640,30 +677,135 @@ export default function WorkSection({
           <SubSectionHeader
             num="01"
             title="Graphic design"
-            desc="Logos, posters, print and social media designs."
+            desc="Logos, posters, thumbnails and social media designs."
           />
-          <div className="reveal grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
-            {graphicItems.map((project, idx) => (
-              <ProjectTile
-                key={project.id}
-                project={project}
-                aspectClass="aspect-[4/5]"
-                onClick={() => openLightbox(graphicItems, idx)}
-              />
-            ))}
-          </div>
+          {(() => {
+            const posters = graphicItems.filter((p) => !isLandscapeGraphic(p));
+            const visiblePosters = showAllPosters
+              ? posters
+              : posters.slice(0, 4);
+            const thumbnails = graphicItems.filter((p) =>
+              isLandscapeGraphic(p)
+            );
+            return (
+              <div className="space-y-12">
+                {posters.length > 0 && (
+                  <div>
+                    {thumbnails.length > 0 && (
+                      <p className="text-[11px] uppercase tracking-[0.14em] text-secondary mb-5">
+                        Posters &amp; Print (4:5)
+                      </p>
+                    )}
+                    <div className="reveal grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+                      {visiblePosters.map((project) => {
+                        const idx = graphicItems.findIndex(
+                          (g) => g.id === project.id
+                        );
+                        return (
+                          <ProjectTile
+                            key={project.id}
+                            project={project}
+                            aspectClass="aspect-[4/5]"
+                            onClick={() => openLightbox(graphicItems, idx)}
+                          />
+                        );
+                      })}
+                    </div>
+                    {posters.length > 4 && (
+                      <div className="mt-6">
+                        <button
+                          type="button"
+                          onClick={() => setShowAllPosters((v) => !v)}
+                          className="border border-secondary/45 hover:border-primary text-primary px-5 py-2 rounded-[2px] text-xs font-medium transition-colors cursor-pointer"
+                        >
+                          {showAllPosters
+                            ? "Show less"
+                            : `Show all (${posters.length})`}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {thumbnails.length > 0 && (
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-secondary mb-5">
+                      Thumbnails &amp; Banners (16:9)
+                    </p>
+                    <div className="reveal grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                      {thumbnails.map((project) => {
+                        const idx = graphicItems.findIndex(
+                          (g) => g.id === project.id
+                        );
+                        return (
+                          <ProjectTile
+                            key={project.id}
+                            project={project}
+                            aspectClass="aspect-video"
+                            onClick={() => openLightbox(graphicItems, idx)}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {/* 02 Video editing */}
-        <div id="work-video" className="mb-24 scroll-mt-24">
+        <div id="work-video" className="scroll-mt-24">
           <SubSectionHeader
             num="02"
             title="Video editing"
             desc="YouTube, short-form and commercial cuts. Click a tile to play."
           />
           {(() => {
-            const widescreen = videoItems.filter((p) => !isVerticalVideo(p));
-            const vertical = videoItems.filter((p) => isVerticalVideo(p));
+            const categories = [
+              "All",
+              "Commercial",
+              "Motion Graphics",
+              "Cinematic",
+              "Reels & Shorts",
+            ];
+
+            const matchesCategory = (p: Project): boolean => {
+              if (videoCategory === "All") return true;
+              const joined = p.tags.join(" ").toLowerCase();
+              if (videoCategory === "Commercial") {
+                return (
+                  joined.includes("commercial") ||
+                  joined.includes("ad") ||
+                  joined.includes("review")
+                );
+              }
+              if (videoCategory === "Motion Graphics") {
+                return (
+                  joined.includes("motion") ||
+                  joined.includes("parallax") ||
+                  joined.includes("after effects") ||
+                  joined.includes("typography")
+                );
+              }
+              if (videoCategory === "Cinematic") {
+                return (
+                  joined.includes("cinematic") ||
+                  joined.includes("color") ||
+                  joined.includes("documentary")
+                );
+              }
+              if (videoCategory === "Reels & Shorts") {
+                return isVerticalVideo(p);
+              }
+              return true;
+            };
+
+            const filteredVideos = videoItems.filter(matchesCategory);
+            const widescreen = filteredVideos.filter(
+              (p) => !isVerticalVideo(p)
+            );
+            const vertical = filteredVideos.filter((p) => isVerticalVideo(p));
             const visibleWide = showAllWide
               ? widescreen
               : widescreen.slice(0, 3);
@@ -673,14 +815,42 @@ export default function WorkSection({
 
             return (
               <div className="space-y-12">
+                <div className="flex flex-wrap gap-2">
+                  {categories.map((cat) => {
+                    const active = videoCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => {
+                          setVideoCategory(cat);
+                          setShowAllWide(false);
+                          setShowAllVertical(false);
+                        }}
+                        className={`px-3.5 py-1.5 rounded-[2px] text-xs font-medium border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-accent border-accent text-primary"
+                            : "border-divider text-secondary hover:border-secondary/60 hover:text-primary"
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    );
+                  })}
+                </div>
+
                 {widescreen.length > 0 && (
                   <div>
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-secondary mb-5">
+                      Widescreen (16:9)
+                    </p>
                     <div className="reveal grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
                       {visibleWide.map((project) => (
                         <ProjectTile
                           key={project.id}
                           project={project}
                           aspectClass="aspect-video"
+                          onPrefetch={() => prefetchVideo(project.outputUrl)}
                           onClick={() =>
                             (project.outputUrl || project.videoUrl) &&
                             setActiveVideo(project)
@@ -718,6 +888,7 @@ export default function WorkSection({
                           key={project.id}
                           project={project}
                           aspectClass="aspect-[9/16]"
+                          onPrefetch={() => prefetchVideo(project.outputUrl)}
                           onClick={() =>
                             (project.outputUrl || project.videoUrl) &&
                             setActiveVideo(project)
@@ -744,29 +915,6 @@ export default function WorkSection({
               </div>
             );
           })()}
-        </div>
-
-        {/* 03 Blender projects */}
-        <div id="work-blender" className="scroll-mt-24">
-          <SubSectionHeader
-            num="03"
-            title="Blender projects"
-            desc="3D scenes, renders and animations."
-          />
-          <div className="reveal grid grid-cols-1 md:grid-cols-2 gap-6">
-            {blenderItems.map((project, idx) => (
-              <ProjectTile
-                key={project.id}
-                project={project}
-                aspectClass="aspect-[16/10]"
-                onClick={() => openLightbox(blenderItems, idx)}
-                showPlay={
-                  Boolean(project.videoUrl) ||
-                  isVideoMedia(project.outputUrl, project.outputMimeType)
-                }
-              />
-            ))}
-          </div>
         </div>
       </section>
 
