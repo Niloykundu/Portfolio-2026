@@ -31,7 +31,6 @@ export async function GET() {
       return NextResponse.json({ hero: DEFAULT_HERO });
     }
 
-    revalidatePortfolioCache();
     return NextResponse.json({
       hero: {
         editorName: row.editorName,

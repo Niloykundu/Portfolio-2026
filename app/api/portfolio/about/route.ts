@@ -22,7 +22,6 @@ export async function GET() {
       prisma.software.findMany({ orderBy: { sortOrder: "asc" } }),
     ]);
 
-    revalidatePortfolioCache();
     return NextResponse.json({
       about: {
         heading:

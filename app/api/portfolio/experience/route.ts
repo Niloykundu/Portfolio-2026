@@ -26,7 +26,6 @@ export async function GET() {
       prisma.about.findFirst(),
     ]);
 
-    revalidatePortfolioCache();
     return NextResponse.json({
       experience: {
         items:

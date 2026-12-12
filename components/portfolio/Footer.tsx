@@ -4,10 +4,7 @@ import { siteInfo } from "@/lib/portfolio-data";
 
 const DEFAULT_LINKS = [
   { label: "Instagram", url: siteInfo.socials.instagram },
-  { label: "Behance", url: siteInfo.socials.behance },
-  { label: "YouTube", url: siteInfo.socials.youtube },
   { label: "LinkedIn", url: siteInfo.socials.linkedin },
-  { label: "ArtStation", url: siteInfo.socials.artstation },
 ];
 
 export default function Footer({
