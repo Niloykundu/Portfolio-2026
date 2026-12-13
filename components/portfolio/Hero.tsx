@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Image from "next/image";
 import { FileText } from "lucide-react";
 import { useReveal } from "@/components/portfolio/useReveal";
 import ResumeModal from "@/components/portfolio/ResumeModal";
@@ -96,13 +97,15 @@ export default function Hero({
 
       {/* Right: 4:5 portrait */}
       <div className="reveal delay-200 flex-shrink-0 w-full md:w-[min(42%,400px)]">
-        <div className="group aspect-[4/5] w-full bg-tile border border-divider rounded-[2px] overflow-hidden">
-          <img
+        <div className="group relative aspect-[4/5] w-full bg-tile border border-divider rounded-[2px] overflow-hidden">
+          <Image
             src={portrait}
             alt={`${name} — portrait`}
-            fetchPriority="high"
-            decoding="async"
-            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700"
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 400px"
+            unoptimized={portrait.endsWith(".svg")}
+            className="object-cover group-hover:scale-[1.03] transition-transform duration-700"
           />
         </div>
       </div>

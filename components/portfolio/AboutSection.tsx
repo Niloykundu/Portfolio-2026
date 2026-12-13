@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { toolsDetail } from "@/lib/portfolio-data";
 import { useReveal } from "@/components/portfolio/useReveal";
 
@@ -34,12 +35,13 @@ export default function AboutSection({
             </h2>
           </div>
 
-          <div className="reveal delay-200 group aspect-square w-full max-w-[420px] bg-tile border border-divider rounded-[2px] overflow-hidden">
-            <img
+          <div className="reveal delay-200 group relative aspect-square w-full max-w-[420px] bg-tile border border-divider rounded-[2px] overflow-hidden">
+            <Image
               src="/assets/images/about-editing-square.jpg"
               alt="Great editing is not about effects — it's about feeling"
-              loading="lazy"
-              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700"
+              fill
+              sizes="(max-width: 768px) 100vw, 420px"
+              className="object-cover group-hover:scale-[1.03] transition-transform duration-700"
             />
           </div>
         </div>

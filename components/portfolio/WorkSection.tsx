@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
+import Image from "next/image";
 import {
   X,
   ChevronLeft,
@@ -117,12 +118,13 @@ function ProjectTile({
       <div
         className={`relative overflow-hidden rounded-[2px] border border-divider bg-tile ${aspectClass}`}
       >
-        <img
+        <Image
           src={project.image}
           alt={project.title}
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-700"
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
+          unoptimized={project.image.endsWith(".svg")}
+          className="object-cover group-hover:scale-[1.04] transition-transform duration-700"
         />
         {showPlay && (
           <div className="absolute inset-0 flex items-center justify-center">
@@ -508,6 +510,8 @@ function VideoModal({
               playsInline
               preload="auto"
               onCanPlay={() => setVideoReady(true)}
+              onPlaying={() => setVideoReady(true)}
+              onWaiting={() => setVideoReady(false)}
               className="w-full h-full object-contain"
             />
           </div>
@@ -635,6 +639,27 @@ export default function WorkSection({
   const [videoCategory, setVideoCategory] = useState<string>("All");
   const [showAllWide, setShowAllWide] = useState(false);
   const [showAllVertical, setShowAllVertical] = useState(false);
+
+  // Idle-warm the first 3 hosted MP4 headers (256 KB range) for instant playback
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const hosted = videoItems
+        .map((v) => v.outputUrl)
+        .filter((u): u is string => Boolean(u))
+        .slice(0, 3);
+      hosted.forEach((url) => {
+        if (!prefetchedVideos.has(url)) {
+          prefetchedVideos.add(url);
+          fetch(url, {
+            headers: { Range: "bytes=0-262143" },
+            mode: "cors",
+            credentials: "omit",
+          }).catch(() => {});
+        }
+      });
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [videoItems]);
 
   const openLightbox = (projects: Project[], idx: number) => {
     setLightboxProjects(projects);
